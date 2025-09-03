@@ -1,0 +1,114 @@
+---
+format: html
+editor: visual
+---
+
+# Homework 3
+
+## Set up environment:
+
+```{r}
+load("hw2_list.rda")
+```
+
+## Task 1:
+
+Characterize the post-treatment (or placebo) blood pressure measurement as
+optimal (≤ 120), borderline (120 \< bp ≤ 130), and high (\> 130).
+
+First, we will create a new column in each data frame from above called status.
+
+```{r}
+## 1) Create empty 'status' columns inside the list data frames
+bp_list$treatment$status <- character(nrow(bp_list$treatment))
+bp_list$placebo$status   <- character(nrow(bp_list$placebo))
+```
+
+For the non-placebo data frame (within the list), we will create a for loop and use if/then/else logic to create the status column’s values.
+
+```{r}
+## 2) For loop + if/else for the treatment data frame
+for (i in seq_len(nrow(bp_list$treatment))) {
+  bp_val <- bp_list$treatment$post_bp[i]
+  if (bp_val <= 120) {
+    bp_list$treatment$status[i] <- "optimal"
+  } else if (bp_val <= 130) {       # implies 120 < bp_val <= 130
+    bp_list$treatment$status[i] <- "borderline"
+  } else {
+    bp_list$treatment$status[i] <- "high"
+  }
+}
+```
+
+Finally, we will repeat for the placebo data frame (within the list).
+
+```{r}
+## 3) Repeat for the placebo data frame
+for (i in seq_len(nrow(bp_list$placebo))) {
+  bp_val <- bp_list$placebo$post_bp[i]
+  if (bp_val <= 120) {
+    bp_list$placebo$status[i] <- "optimal"
+  } else if (bp_val <= 130) {
+    bp_list$placebo$status[i] <- "borderline"
+  } else {
+    bp_list$placebo$status[i] <- "high"
+  }
+}
+```
+
+```{r}
+# Check results
+head(bp_list$treatment)
+head(bp_list$placebo)
+```
+
+## Task 2:
+
+Here we will write a function to produce several statistics.
+
+```{r}
+## Create function
+summarize_bp <- function(lst, stat = "mean") {
+  # takes in a list with two data frames in it (a treatment and a placebo     data frame) as an argument
+  stopifnot(is.list(lst), all(c("treatment","placebo") %in% names(lst)))
+  # takes in an R function with the default value being set to "mean"
+  my_fun <- get(stat, mode = "function")  # get the function from the string
+  
+  # Finds the statistic of interest (as defined by the user input) for the    pre, post, and diff columns of both data frames.
+  compute_three <- function(df) {
+    c(pre  = my_fun(df$pre_bp),
+      post = my_fun(df$post_bp),
+      diff = my_fun(df$diff_bp))
+  }
+  
+  trt_vals <- compute_three(lst$treatment)
+  plc_vals <- compute_three(lst$placebo)
+  
+  # build a single named vector with meaningful names
+  out <- c(trt_vals, plc_vals)
+  names(out) <- c(
+    paste0(stat, "_treatment_pre"),
+    paste0(stat, "_treatment_post"),
+    paste0(stat, "_treatment_diff"),
+    paste0(stat, "_placebo_pre"),
+    paste0(stat, "_placebo_post"),
+    paste0(stat, "_placebo_diff")
+  )
+  out
+}
+
+# Apply the function with several statistics
+out_mean <- summarize_bp(bp_list)              
+out_var  <- summarize_bp(bp_list, "var")
+out_sd   <- summarize_bp(bp_list, "sd")
+out_min  <- summarize_bp(bp_list, "min")
+out_max  <- summarize_bp(bp_list, "max")
+
+# Show outputs
+out_mean
+out_var
+out_sd
+out_min
+out_max
+
+```
